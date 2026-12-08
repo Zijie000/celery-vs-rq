@@ -1,0 +1,24 @@
+# Aave V3: supply and borrow APY history for one asset. Two root fields are
+# fetched in a single request using aliases (`supply:` / `borrow:`).
+#
+# Endpoint:  https://api.v3.aave.com/graphql   (no API key)
+# Variables: {
+#   "supply": {"chainId": 1, "market": "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
+#              "underlyingToken": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+#              "window": "LAST_SIX_MONTHS"},
+#   "borrow": { ...same fields... }
+# }
+query AaveApyHistory($supply: SupplyAPYHistoryRequest!, $borrow: BorrowAPYHistoryRequest!) {
+  supply: supplyAPYHistory(request: $supply) {
+    date
+    avgRate {
+      value
+    }
+  }
+  borrow: borrowAPYHistory(request: $borrow) {
+    date
+    avgRate {
+      value
+    }
+  }
+}

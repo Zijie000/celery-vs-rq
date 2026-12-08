@@ -40,6 +40,13 @@ job-queue-comparison/
 │   ├── chart.py          # Renders comparison.png from results.json
 │   ├── comparison.png   # The deliverable chart
 │   └── test_benchmark.py
+├── graphql_finance/
+│   ├── queries/          # Sample GraphQL queries (.graphql)
+│   ├── client.py         # GraphQL-over-HTTP client with retry + error handling
+│   ├── sources.py        # Aave and Bitquery responses -> DataFrames
+│   ├── charts.py          # matplotlib charts
+│   ├── demo.py            # CLI: query, save CSVs, render charts
+│   └── test_graphql_finance.py
 ├── requirements.txt
 └── REPORT.md            # Full comparison report
 ```
@@ -187,3 +194,48 @@ prices will differ; the DuckDB table has no index while SQLite has a
 `(symbol, date)` primary key (that is what makes its point lookup fast and its
 load slower); only read-heavy single-process use was tested, not concurrent
 writers, where SQLite's model is the more mature.
+
+### 7. GraphQL for financial data retrieval
+
+```bash
+python3 -m graphql_finance.demo                  # Aave charts, no API key needed
+python3 -m graphql_finance.demo --assets USDC WBTC --window LAST_YEAR
+export BITQUERY_TOKEN=...                        # optional: adds the Bitquery chart
+python3 -m graphql_finance.demo --currency bid:bitcoin --days 7
+python3 -m pytest graphql_finance -v             # offline, no network or token
+```
+
+Charts (PNG) and the underlying data (CSV) are written to
+`graphql_finance/output/`.
+
+| Sample query (`graphql_finance/queries/`) | Returns | Chart |
+|---|---|---|
+| `aave_markets.graphql` | Every Aave V3 market on a chain: size and rates per asset | `aave_reserves.png` |
+| `aave_apy_history.graphql` | Supply and borrow APY history, two aliased fields in one request | `aave_apy_history.png` |
+| `bitquery_ohlc.graphql` | Hourly OHLC and volume for one currency | `bitquery_ohlc.png` |
+
+**Status:** the two Aave queries were run against the live API (December 2026).
+The Bitquery query follows Bitquery's documented fields but **has not been run
+against the live API**, because it needs an account token.
+
+**Providers looked at** (December 2026)
+
+| Provider | Access | Notes |
+|---|---|---|
+| [Aave](https://api.v3.aave.com/graphql) | No key | Used here. Lending markets and rate history, not exchange prices |
+| [Bitquery](https://docs.bitquery.io/docs/authorisation/how-to-use/) | Bearer token | Used here. DEX trades and prices; the docs describe a 7-day free trial, and the pre-aggregated `Trading` cubes keep about 30 days |
+| [Morpho](https://docs.morpho.org/api/) | No key | Skipped: its GraphQL API shuts down on January 31, 2027 |
+| Balancer (`api-v3.balancer.fi`) | No key | Skipped: a test request timed out after 25 s |
+
+**What we learned about GraphQL here**
+
+- One request can return nested data (markets → assets → rates) with only the
+  fields you ask for, and aliases batch related queries.
+- Failures often arrive as **HTTP 200 with an `errors` list**, so
+  `raise_for_status()` is not enough. `client.py` checks the body.
+- A valid query can still return nothing: Aave gives `[]` for an unknown token
+  address, and Bitquery documents the same for unsupported candle durations
+  (including daily). Both cases are raised as errors here.
+- Decimals come back as strings, and history arrives newest first.
+- Each provider has its own schema and filter style, so queries do not carry
+  over between them.

@@ -1,0 +1,44 @@
+# Bitquery V2: hourly OHLC + USD volume for one currency, aggregated across
+# chains. The Trading cubes only keep about 30 days of history.
+#
+# Endpoint:  https://streaming.bitquery.io/graphql
+# Auth:      Authorization: Bearer <token>
+# Variables: {"currencyId": "bid:bitcoin", "days": 7, "limit": 168}
+#
+# Duration must be one of the pre-computed values (..., 900, 1800, 3600);
+# anything else, including 86400, returns [] without an error.
+query CurrencyHourlyOhlc($currencyId: String!, $days: Int!, $limit: Int!) {
+  Trading {
+    Currencies(
+      where: {
+        Currency: {Id: {is: $currencyId}}
+        Interval: {Time: {Duration: {eq: 3600}}}
+        Volume: {Usd: {gt: 5}}
+        Block: {Time: {since_relative: {days_ago: $days}}}
+      }
+      limit: {count: $limit}
+      orderBy: {descending: Block_Time}
+    ) {
+      Currency {
+        Id
+        Symbol
+      }
+      Interval {
+        Time {
+          Start
+        }
+      }
+      Volume {
+        Usd
+      }
+      Price {
+        Ohlc {
+          Open
+          High
+          Low
+          Close
+        }
+      }
+    }
+  }
+}

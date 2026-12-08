@@ -1,0 +1,42 @@
+# Aave V3: every lending market on the requested chains, with each asset's
+# current size and rates. One request replaces a "list markets, then fetch each
+# reserve" sequence of REST calls.
+#
+# Endpoint:  https://api.v3.aave.com/graphql   (no API key)
+# Variables: {"request": {"chainIds": [1]}}
+query AaveMarkets($request: MarketsRequest!) {
+  markets(request: $request) {
+    name
+    address
+    chain {
+      chainId
+    }
+    reserves {
+      underlyingToken {
+        symbol
+        address
+      }
+      isFrozen
+      isPaused
+      size {
+        usd
+      }
+      supplyInfo {
+        apy {
+          value
+        }
+      }
+      borrowInfo {
+        apy {
+          value
+        }
+        total {
+          usd
+        }
+        utilizationRate {
+          value
+        }
+      }
+    }
+  }
+}

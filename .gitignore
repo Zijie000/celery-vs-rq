@@ -45,6 +45,7 @@ celerybeat.pid
 # Mounted / generated data
 mnt/
 etl_pipeline/output/
+graphql_finance/output/
 
 # IDE
 .vscode/
