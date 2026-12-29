@@ -239,3 +239,21 @@ against the live API**, because it needs an account token.
 - Decimals come back as strings, and history arrives newest first.
 - Each provider has its own schema and filter style, so queries do not carry
   over between them.
+
+### 8. Watchlist CLI
+
+```bash
+python3 -m watchlist add AAPL MSFT BTC-USD   # unknown tickers are rejected
+python3 -m watchlist refresh                 # fetch latest prices + summary stats
+python3 -m watchlist refresh --csv watchlist.csv
+python3 -m watchlist show                    # last fetched data, no network
+python3 -m watchlist export watchlist.csv
+python3 -m watchlist remove MSFT
+python3 -m pytest watchlist -v               # offline tests
+```
+
+The list and the last fetched quotes are stored in `~/.watchlist.json`
+(override with `--file` or `$WATCHLIST_FILE`). Prices come from Yahoo Finance's
+chart endpoint: no API key, but it is unofficial, may rate-limit or change
+without notice, and prices can be delayed. If a fetch fails, `refresh` keeps
+the previous quote, warns, and exits with status 1.
